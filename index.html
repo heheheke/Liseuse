@@ -8,7 +8,7 @@
 body[data-t=sepia]{--bg:#f3e9d2;--fg:#43361f;--mut:#80704f;--card:#f9f1de;--line:#ddcfae;--hi:#f5d26b}
 body[data-t=dark]{--bg:#1c1c1e;--fg:#f0efed;--mut:#9b9ba1;--card:#252528;--line:#39393d;--acc:#a9baff;--hi:#6b5518}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;max-width:100%;overflow-x:hidden;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
 button.p{background:var(--acc);color:#fff;border-color:var(--acc)}button:disabled{opacity:.35}
 header,footer{position:sticky;background:var(--bg);display:flex;gap:6px;align-items:center;padding:8px 10px;z-index:2}
@@ -23,7 +23,6 @@ header .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:el
 #back,#toolsBtn{width:48px;height:48px;padding:0;border-radius:50%;border-color:var(--line);color:var(--mut);font-size:28px}
 #back{position:absolute;right:20px;top:calc(env(safe-area-inset-top) + 10px)}
 #toolsBtn{font-size:22px}
-#prev,#next{display:none}
 #lib{max-width:640px;margin:auto;padding:24px 16px}
 .book{display:flex;gap:8px;margin:8px 0}.book button:first-child{flex:1;text-align:left}
 .mut{color:var(--mut);font-size:14px}
@@ -65,7 +64,7 @@ input{font:inherit;min-width:0;padding:8px;border:1px solid var(--line);border-r
 <div id="reader" hidden>
   <header><span class="t" id="title"></span><button id="back" aria-label="Fermer">×</button></header>
   <article id="content" lang="en"></article>
-  <footer><span class="mut" id="pos"></span><button id="prev" aria-label="Page précédente">‹</button><button id="next" aria-label="Page suivante">›</button><button id="toolsBtn" aria-label="Menu du livre">☰</button></footer>
+  <footer><span class="mut" id="pos"></span><button id="toolsBtn" aria-label="Menu du livre">☰</button></footer>
   <div id="readerActions" hidden><button id="tocBtn">Sommaire</button><button id="markBtn">Marque-pages</button><button id="vocBtn2">Mon vocabulaire</button><button id="setBtn">Réglages</button></div>
 </div>
 
@@ -172,15 +171,11 @@ async function show(i,{anchor,y=0}={}){
 const ratio=()=>Math.min(1,Math.max(0,$('content').scrollTop/Math.max(1,$('content').scrollHeight-$('content').clientHeight)));
 function saveProgress(){if(!book)return;clearTimeout(saveTimer);store('pos:'+book.id,{ch,y:ratio()})}
 function progress(){if(!book)return;const content=$('content'),height=Math.max(1,content.clientHeight),total=Math.max(1,Math.ceil(content.scrollHeight/height)),page=Math.min(total,Math.floor(content.scrollTop/height)+1);$('pos').textContent=`Section ${ch+1}/${book.spine.length} · page ${page}/${total}`;clearTimeout(saveTimer);saveTimer=setTimeout(saveProgress,300)}
-function turnPage(direction){
-  if(!book)return;
-  const content=$('content'),max=Math.max(0,content.scrollHeight-content.clientHeight);
-  const atStart=content.scrollTop<=1,atEnd=content.scrollTop>=max-1;
-  if(direction<0&&atStart&&ch>0)show(ch-1,{y:1});
-  else if(direction>0&&atEnd&&ch<book.spine.length-1)show(ch+1);
-  else content.scrollBy({top:direction*content.clientHeight*.85,behavior:'smooth'});
-}
-$('content').addEventListener('scroll',()=>{if(!$('reader').hidden)progress()},{passive:true});
+let loadingNext=false;
+function continueBook(){if(!book||loadingNext||ch>=book.spine.length-1)return;loadingNext=true;saveProgress();show(ch+1).finally(()=>{loadingNext=false})}
+function onReaderScroll(){if($('reader').hidden)return;progress();const content=$('content');if(content.scrollHeight>content.clientHeight+1&&content.scrollTop+content.clientHeight>=content.scrollHeight-2)continueBook()}
+$('content').addEventListener('scroll',onReaderScroll,{passive:true});
+$('content').addEventListener('wheel',e=>{if(e.deltaY>0&&$('content').scrollTop+$('content').clientHeight>=$('content').scrollHeight-2)continueBook()},{passive:true});
 addEventListener('resize',()=>{
   if(!book||$('reader').hidden)return;
   progress();
@@ -219,7 +214,6 @@ $('demoBtn').onclick=async()=>{
   openBook('demo',{zip:z,spine:['c1.xhtml','c2.xhtml'],toc:[{label:'The Old Lighthouse',ch:0},{label:'The Key',ch:1}],title:'Texte d’exemple'});
 };
 $('back').onclick=()=>{saveProgress();renderSeq++;closeSheets();book=null;$('reader').hidden=true;$('lib').hidden=false;scrollTo(0,0)};
-$('prev').onclick=()=>turnPage(-1);$('next').onclick=()=>turnPage(1);
 
 /* ---------- traduction au toucher ---------- */
 const sampler=window.claude?.use?window.claude.use('sample').catch(()=>null):Promise.resolve(null);
@@ -342,7 +336,6 @@ $('content').onclick=e=>{
   const a=e.target.closest('a');
   if(a){e.preventDefault();const h=a.dataset.href;if(h){const [p,frag]=h.split('#');const i=p?book.spine.indexOf(join(book.spine[ch],p)):ch;if(i>=0)show(i,{anchor:frag})}return}
   const w=e.target.closest('.w');
-  if(e.detail>0&&!w){const rect=$('content').getBoundingClientRect();if(e.clientX-rect.left<24){turnPage(-1);return}if(rect.right-e.clientX<24){turnPage(1);return}}
   if(held){held=false;return}
   if(!w){closeSheets();return}
   if(selecting&&anchor){
@@ -354,12 +347,12 @@ $('content').onclick=e=>{
     else{selecting=false;anchor=null;tapWord(w)}
   }else tapWord(w);
 };
-let timer,held=false,px=0,py=0,swiping=false,suppressClick=false;
+let timer,held=false,py=0,downCh=0,suppressClick=false;
 const cancelHold=()=>clearTimeout(timer);
-$('content').addEventListener('pointerdown',e=>{held=false;swiping=false;cancelHold();px=e.clientX;py=e.clientY;const w=e.target.closest('.w');if(w&&!w.closest('a'))timer=setTimeout(()=>{held=true;startSelection(w)},450)});
-$('content').addEventListener('pointermove',e=>{const dx=e.clientX-px,dy=e.clientY-py;if(Math.hypot(dx,dy)>10)cancelHold();if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.2)swiping=true});
-$('content').addEventListener('pointerup',e=>{cancelHold();if(swiping){const direction=e.clientX<px?1:-1;suppressClick=true;turnPage(direction);setTimeout(()=>suppressClick=false,0)}swiping=false});
-$('content').addEventListener('pointercancel',()=>{cancelHold();swiping=false});
+$('content').addEventListener('pointerdown',e=>{held=false;cancelHold();py=e.clientY;downCh=ch;const w=e.target.closest('.w');if(w&&!w.closest('a'))timer=setTimeout(()=>{held=true;startSelection(w)},450)});
+$('content').addEventListener('pointermove',e=>{if(Math.abs(e.clientY-py)>10)cancelHold()});
+$('content').addEventListener('pointerup',e=>{cancelHold();const content=$('content');if(book&&ch===downCh&&py-e.clientY>35&&content.scrollTop+content.clientHeight>=content.scrollHeight-2&&ch<book.spine.length-1){suppressClick=true;continueBook();setTimeout(()=>suppressClick=false,0)}});
+$('content').addEventListener('pointercancel',cancelHold);
 $('content').oncontextmenu=e=>e.preventDefault();
 $('before').onclick=()=>{const n=neighbour(range_.first,-1);if(n)tapWord(n,range_.last,selecting)};
 $('after').onclick=()=>{const n=neighbour(range_.last,1);if(n)tapWord(range_.first,n,selecting)};
