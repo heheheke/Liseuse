@@ -6,7 +6,7 @@
 <style>
 :root{--bg:#fbfaf7;--fg:#1d1c1a;--mut:#77736b;--card:#fff;--line:#e4e0d8;--acc:#2f5fd0;--hi:#ffe48a;--fs:19px;--ff:Georgia,serif;--lh:1.65}
 body[data-t=sepia]{--bg:#f3e9d2;--fg:#43361f;--mut:#80704f;--card:#f9f1de;--line:#ddcfae;--hi:#f5d26b}
-body[data-t=dark]{--bg:#141414;--fg:#d6d3cc;--mut:#8d8a84;--card:#202020;--line:#333;--acc:#8fb0ff;--hi:#6b5518}
+body[data-t=dark]{--bg:#1c1c1e;--fg:#f0efed;--mut:#9b9ba1;--card:#252528;--line:#39393d;--acc:#a9baff;--hi:#6b5518}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
@@ -14,16 +14,23 @@ button.p{background:var(--acc);color:#fff;border-color:var(--acc)}button:disable
 header,footer{position:sticky;background:var(--bg);display:flex;gap:6px;align-items:center;padding:8px 10px;z-index:2}
 header{top:0;border-bottom:1px solid var(--line)}footer{bottom:0;border-top:1px solid var(--line);justify-content:space-between}
 header .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-#reader{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-#reader header,#reader footer{position:static;flex:none;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
-#reader header{padding-top:max(8px,env(safe-area-inset-top))}
-#reader footer{padding-bottom:max(8px,env(safe-area-inset-bottom))}
-#reader header button,#reader footer button{border-color:transparent;background:transparent}
+#reader{position:fixed;inset:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+#reader header,#reader footer{position:relative;flex:none;background:var(--bg);border:0}
+#reader header{height:calc(72px + env(safe-area-inset-top));justify-content:center;align-items:center;padding:env(safe-area-inset-top) 24px 0}
+#reader footer{height:calc(84px + env(safe-area-inset-bottom));justify-content:flex-end;align-items:flex-end;padding:0 24px calc(20px + env(safe-area-inset-bottom))}
+#reader header button,#reader footer button{background:transparent}
+#reader header .t{position:absolute;left:50%;transform:translateX(-50%);max-width:60%;text-align:center;color:var(--mut);font-size:18px;font-weight:600}
+#back,#toolsBtn{width:48px;height:48px;padding:0;border-radius:50%;border-color:var(--line);color:var(--mut);font-size:28px}
+#back{position:absolute;right:20px;top:calc(env(safe-area-inset-top) + 10px)}
+#toolsBtn{font-size:22px}
+#prev,#next,#pos{display:none}
 #lib{max-width:640px;margin:auto;padding:24px 16px}
 .book{display:flex;gap:8px;margin:8px 0}.book button:first-child{flex:1;text-align:left}
 .mut{color:var(--mut);font-size:14px}
 #content{width:100%;max-width:680px;flex:1;min-height:0;margin:auto;padding:24px 24px;font-family:var(--ff);font-size:var(--fs);line-height:var(--lh);overflow:hidden;column-width:calc(min(100vw - 48px, 632px));column-gap:0;column-fill:auto;overscroll-behavior:contain;touch-action:pan-y;overflow-wrap:break-word;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#content h1,#content h2,#content h3,#content h4,#content h5,#content h6,#content figure{break-inside:avoid}
+#content p{margin:0 0 .72em;text-indent:1.35em}
+#content h1,#content h2,#content h3,#content h4,#content h5,#content h6{break-inside:avoid;text-indent:0}
+#content figure{break-inside:avoid}
 #info{white-space:pre-line}#hint{position:fixed;bottom:70px;left:16px;right:16px;margin:auto;max-width:420px;text-align:center;background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:12px;z-index:6;pointer-events:none}
 #content img{max-width:100%;height:auto}#content a{color:var(--acc)}
 .w{cursor:pointer;border-radius:3px}.w.on{background:var(--hi)}
@@ -45,10 +52,10 @@ input{font:inherit;min-width:0;padding:8px;border:1px solid var(--line);border-r
 </main>
 
 <div id="reader" hidden>
-  <header><button id="back" aria-label="Bibliothèque">←</button><span class="t" id="title"></span>
-    <button id="tocBtn" aria-label="Sommaire">☰</button><button id="markBtn" aria-label="Marque-pages">🔖</button><button id="vocBtn2" aria-label="Vocabulaire">⭐</button><button id="setBtn" aria-label="Réglages">Aa</button></header>
+  <header><span class="t" id="title"></span><button id="back" aria-label="Fermer">×</button></header>
   <article id="content" lang="en"></article>
-  <footer><button id="prev" aria-label="Page précédente">‹</button><span class="mut" id="pos"></span><button id="next" aria-label="Page suivante">›</button></footer>
+  <footer><span class="mut" id="pos"></span><button id="prev" aria-label="Page précédente">‹</button><button id="next" aria-label="Page suivante">›</button><button id="toolsBtn" aria-label="Menu du livre">☰</button></footer>
+  <div id="readerActions" hidden><button id="tocBtn">Sommaire</button><button id="markBtn">Marque-pages</button><button id="vocBtn2">Mon vocabulaire</button><button id="setBtn">Réglages</button></div>
 </div>
 
 <div id="hint" role="status" hidden></div>
@@ -79,7 +86,8 @@ const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let settings=load('set',{t:'light',fs:19,ff:'Georgia,serif',lh:1.65}), book=null, ch=0, current=null;
+let settings=load('set',{t:'dark',fs:19,ff:'Georgia,serif',lh:1.65}), book=null, ch=0, current=null;
+if(!load('readerStyleV1',false)){settings.t='dark';store('readerStyleV1',true)}
 
 /* ---------- stockage des livres ---------- */
 function idb(mode,fn){return new Promise((ok,ko)=>{try{
@@ -355,6 +363,8 @@ $('setBtn').onclick=()=>{const b=panel('Réglages');b.className='';
   ok.onclick=()=>{store('gkey',k.value.trim());ok.textContent='✓ Enregistrée'};
   r.append(k,ok);b.append(el('strong','Traduction par IA'),el('p','Colle ta clé Google AI Studio pour une analyse contextuelle. Elle reste dans ce navigateur. Le mot sélectionné et son paragraphe sont envoyés à Google. Sans clé, la liseuse utilise une traduction automatique classique.','mut'),r);
 };
+$('toolsBtn').onclick=()=>{const b=panel('Menu du livre');b.className='list';
+  [['Sommaire','tocBtn'],['Marque-pages','markBtn'],['Mon vocabulaire','vocBtn2'],['Réglages','setBtn']].forEach(([label,id])=>{const x=el('button',label);x.onclick=()=>$(id).click();b.append(x)})};
 if(!window.speechSynthesis)$('say').hidden=true;
 apply();library();
 </script></body></html>
