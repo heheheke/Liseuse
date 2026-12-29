@@ -156,8 +156,9 @@ function fitPageEnd(box){
   const content=$('content'),contentRect=content.getBoundingClientRect();
   box.style.paddingBottom='0px';
   const style=getComputedStyle(content),topPad=parseFloat(style.paddingTop)||0,bottomPad=parseFloat(style.paddingBottom)||0;
-  const lineHeight=parseFloat(style.lineHeight)||parseFloat(style.fontSize)*1.65;
-  const usable=Math.max(1,content.clientHeight-topPad-bottomPad-lineHeight),rects=[];
+  const fontSize=parseFloat(style.fontSize)||19;
+  const lineHeight=parseFloat(style.lineHeight)||fontSize*1.65;
+  const rects=[];
   const walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);
   while(walker.nextNode()){
     const node=walker.currentNode;if(!node.nodeValue.trim())continue;
@@ -173,12 +174,16 @@ function fitPageEnd(box){
   }
   pageLines=lines;
   pageOffsets=[0];
-  let line=-1,top=topPad;
-  while(line<lines.length-1){
-    const next=lines.findIndex((item,i)=>i>line&&item.bottom>top+usable);
+  let start=0;
+  while(lines.length){
+    const pageTop=start+topPad;
+    const pageBottom=start+content.clientHeight-bottomPad-Math.min(lineHeight*.5,18);
+    const next=lines.findIndex(item=>item.top>=pageTop-1&&item.bottom>pageBottom+.5);
     if(next<0)break;
-    pageOffsets.push(Math.max(pageOffsets.at(-1)+1,lines[next].top-topPad));
-    line=next;top=lines[line].top;
+    const offset=Math.max(start+1,lines[next].top-topPad);
+    if(offset<=start+1)break;
+    pageOffsets.push(offset);
+    start=offset;
   }
   const maxBefore=content.scrollHeight-content.clientHeight,last=pageOffsets.at(-1);
   if(last>maxBefore)box.style.paddingBottom=Math.ceil(last-maxBefore)+'px';
