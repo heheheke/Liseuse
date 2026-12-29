@@ -14,10 +14,16 @@ button.p{background:var(--acc);color:#fff;border-color:var(--acc)}button:disable
 header,footer{position:sticky;background:var(--bg);display:flex;gap:6px;align-items:center;padding:8px 10px;z-index:2}
 header{top:0;border-bottom:1px solid var(--line)}footer{bottom:0;border-top:1px solid var(--line);justify-content:space-between}
 header .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#reader{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+#reader header,#reader footer{position:static;flex:none;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+#reader header{padding-top:max(8px,env(safe-area-inset-top))}
+#reader footer{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#reader header button,#reader footer button{border-color:transparent;background:transparent}
 #lib{max-width:640px;margin:auto;padding:24px 16px}
 .book{display:flex;gap:8px;margin:8px 0}.book button:first-child{flex:1;text-align:left}
 .mut{color:var(--mut);font-size:14px}
-#content{max-width:680px;margin:auto;padding:20px 20px 45vh;font-family:var(--ff);font-size:var(--fs);line-height:var(--lh);overflow-wrap:break-word;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#content{width:100%;max-width:680px;flex:1;min-height:0;margin:auto;padding:24px 24px;font-family:var(--ff);font-size:var(--fs);line-height:var(--lh);overflow-x:auto;overflow-y:hidden;column-width:calc(min(100vw - 48px, 632px));column-gap:0;column-fill:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;overflow-wrap:break-word;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#content h1,#content h2,#content h3,#content h4,#content h5,#content h6,#content figure{break-inside:avoid}
 #info{white-space:pre-line}#hint{position:fixed;bottom:70px;left:16px;right:16px;margin:auto;max-width:420px;text-align:center;background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:12px;z-index:6;pointer-events:none}
 #content img{max-width:100%;height:auto}#content a{color:var(--acc)}
 .w{cursor:pointer;border-radius:3px}.w.on{background:var(--hi)}
@@ -42,7 +48,7 @@ input{font:inherit;min-width:0;padding:8px;border:1px solid var(--line);border-r
   <header><button id="back" aria-label="Bibliothèque">←</button><span class="t" id="title"></span>
     <button id="tocBtn" aria-label="Sommaire">☰</button><button id="markBtn" aria-label="Marque-pages">🔖</button><button id="vocBtn2" aria-label="Vocabulaire">⭐</button><button id="setBtn" aria-label="Réglages">Aa</button></header>
   <article id="content" lang="en"></article>
-  <footer><button id="prev">‹ Préc.</button><span class="mut" id="pos"></span><button id="next">Suiv. ›</button></footer>
+  <footer><button id="prev" aria-label="Page précédente">‹</button><span class="mut" id="pos"></span><button id="next" aria-label="Page suivante">›</button></footer>
 </div>
 
 <div id="hint" role="status" hidden></div>
@@ -137,15 +143,21 @@ async function show(i,{anchor,y=0}={}){
     await build(d.getElementsByTagName('body')[0]||d.documentElement,box,path);
   }catch(e){box.textContent='Impossible d’afficher cette section.'}
   if(seq!==renderSeq)return;
-  ch=i;closeSheets();$('content').replaceChildren(box);
-  $('prev').disabled=i===0;$('next').disabled=i===book.spine.length-1;
+  ch=i;closeSheets();const content=$('content');content.replaceChildren(box);content.scrollLeft=0;
   const a=anchor&&box.querySelector(`[data-id="${CSS.escape(anchor)}"]`);
-  if(a)a.scrollIntoView();else scrollTo(0,y*(document.documentElement.scrollHeight-innerHeight));
+  if(a)a.scrollIntoView({block:'start',inline:'start'});else content.scrollLeft=y*Math.max(0,content.scrollWidth-content.clientWidth);
   progress();
 }
-const ratio=()=>Math.min(1,Math.max(0,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)));
-function progress(){if(!book)return;const r=ratio();$('pos').textContent=`${ch+1}/${book.spine.length} · ${Math.round((ch+r)/book.spine.length*100)} %`;store('pos:'+book.id,{ch,y:r})}
-addEventListener('scroll',()=>{if(!$('reader').hidden)progress()},{passive:true});
+const ratio=()=>Math.min(1,Math.max(0,$('content').scrollLeft/Math.max(1,$('content').scrollWidth-$('content').clientWidth)));
+function progress(){if(!book)return;const r=ratio(),content=$('content'),atStart=content.scrollLeft<=1,atEnd=content.scrollWidth-content.clientWidth<=1||r>=1;$('pos').textContent=`${ch+1}/${book.spine.length} · ${Math.round((ch+r)/book.spine.length*100)} %`;store('pos:'+book.id,{ch,y:r});$('prev').disabled=ch===0&&atStart;$('next').disabled=ch===book.spine.length-1&&atEnd}
+function turnPage(direction){
+  const content=$('content'),max=Math.max(0,content.scrollWidth-content.clientWidth),style=getComputedStyle(content),step=Math.max(1,content.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));
+  if(direction<0&&content.scrollLeft>1)content.scrollTo({left:Math.max(0,content.scrollLeft-step),behavior:'smooth'});
+  else if(direction>0&&content.scrollLeft<max-1)content.scrollTo({left:Math.min(max,content.scrollLeft+step),behavior:'smooth'});
+  else if(direction<0&&ch>0)show(ch-1,{y:1});
+  else if(direction>0&&ch<book.spine.length-1)show(ch+1);
+}
+$('content').addEventListener('scroll',()=>{if(!$('reader').hidden)progress()},{passive:true});
 
 async function openBook(id,parsed){
   book={...parsed,id};$('lib').hidden=true;$('reader').hidden=false;$('title').textContent=book.title;
@@ -175,7 +187,7 @@ $('demoBtn').onclick=async()=>{
   openBook('demo',{zip:z,spine:['c1.xhtml','c2.xhtml'],toc:[{label:'The Old Lighthouse',ch:0},{label:'The Key',ch:1}],title:'Texte d’exemple'});
 };
 $('back').onclick=()=>{progress();renderSeq++;closeSheets();book=null;$('reader').hidden=true;$('lib').hidden=false;scrollTo(0,0)};
-$('prev').onclick=()=>show(ch-1);$('next').onclick=()=>show(ch+1);
+$('prev').onclick=()=>turnPage(-1);$('next').onclick=()=>turnPage(1);
 
 /* ---------- traduction au toucher ---------- */
 const sampler=window.claude?.use?window.claude.use('sample').catch(()=>null):Promise.resolve(null);
@@ -275,6 +287,7 @@ $('say').onclick=()=>speak(current.word);
 $('save').onclick=()=>{const v=load('voc',[]).filter(x=>x.word.toLowerCase()!==current.word.toLowerCase());v.unshift({word:current.word,fr:current.fr,sentence:current.sentence});store('voc',v);$('save').textContent='✓ Enregistré'};
 
 $('content').onclick=e=>{
+  if(suppressClick){e.preventDefault();return}
   const a=e.target.closest('a');
   if(a){e.preventDefault();const h=a.dataset.href;if(h){const [p,frag]=h.split('#');const i=p?book.spine.indexOf(join(book.spine[ch],p)):ch;if(i>=0)show(i,{anchor:frag})}return}
   const w=e.target.closest('.w');
@@ -282,11 +295,12 @@ $('content').onclick=e=>{
   if(!w)return closeSheets();
   if(anchor&&anchor!==w){if(sameSentence(anchor,w))tapWord(anchor,w);else hint('Choisis un mot de la même phrase.')}else tapWord(w);
 };
-let timer,held=false,px=0,py=0;
+let timer,held=false,px=0,py=0,swiping=false,suppressClick=false;
 const cancelHold=()=>clearTimeout(timer);
-$('content').addEventListener('pointerdown',e=>{held=false;cancelHold();const w=e.target.closest('.w');if(!w||w.closest('a'))return;px=e.clientX;py=e.clientY;timer=setTimeout(()=>{held=true;startSelection(w)},450)});
-$('content').addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-px,e.clientY-py)>10)cancelHold()});
-['pointerup','pointercancel'].forEach(n=>$('content').addEventListener(n,cancelHold));
+$('content').addEventListener('pointerdown',e=>{held=false;swiping=false;cancelHold();px=e.clientX;py=e.clientY;const w=e.target.closest('.w');if(w&&!w.closest('a'))timer=setTimeout(()=>{held=true;startSelection(w)},450)});
+$('content').addEventListener('pointermove',e=>{const dx=e.clientX-px,dy=e.clientY-py;if(Math.hypot(dx,dy)>10)cancelHold();if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.2)swiping=true});
+$('content').addEventListener('pointerup',e=>{cancelHold();if(swiping){const direction=e.clientX<px?1:-1;suppressClick=true;turnPage(direction);setTimeout(()=>suppressClick=false,0)}swiping=false});
+$('content').addEventListener('pointercancel',()=>{cancelHold();swiping=false});
 $('content').oncontextmenu=e=>e.preventDefault();
 $('before').onclick=()=>{const n=neighbour(range_.first,-1);if(n)tapWord(n,range_.last)};
 $('after').onclick=()=>{const n=neighbour(range_.last,1);if(n)tapWord(range_.first,n)};
