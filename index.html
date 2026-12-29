@@ -4,7 +4,7 @@
 <title>Liseuse anglais-français</title>
 <meta name="claude:search" content="Liseuse d’ebooks EPUB pour apprendre l’anglais. On ouvre un livre, on touche un mot pour voir sa traduction en français, et on garde du vocabulaire. Lecteur avec sommaire, marque-pages et thèmes.">
 <style>
-:root{--bg:#fbfaf7;--fg:#1d1c1a;--mut:#77736b;--card:#fff;--line:#e4e0d8;--acc:#2f5fd0;--hi:#ffe48a;--fs:19px;--ff:Georgia,serif;--lh:1.65}
+:root{--bg:#fbfaf7;--fg:#1d1c1a;--mut:#77736b;--card:#fff;--line:#e4e0d8;--acc:#2f5fd0;--hi:#ffe48a;--fs:19px;--ff:Georgia,serif;--lh:1.65;--safe-top:env(safe-area-inset-top,0px)}
 body[data-t=sepia]{--bg:#f3e9d2;--fg:#43361f;--mut:#80704f;--card:#f9f1de;--line:#ddcfae;--hi:#f5d26b}
 body[data-t=dark]{--bg:#1c1c1e;--fg:#f0efed;--mut:#9b9ba1;--card:#252528;--line:#39393d;--acc:#a9baff;--hi:#6b5518}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -27,14 +27,25 @@ header .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:el
 #lib{max-width:640px;margin:auto;padding:24px 16px}
 .book{display:flex;gap:8px;margin:8px 0}.book button:first-child{flex:1;text-align:left}
 .mut{color:var(--mut);font-size:14px}
-#content{width:100%;max-width:680px;flex:1;min-height:0;margin:auto;padding:24px 24px;font-family:var(--ff);font-size:var(--fs);line-height:var(--lh);overflow:hidden;column-width:calc(min(100vw - 48px, 632px));column-gap:0;column-fill:auto;overscroll-behavior:contain;touch-action:pan-y;overflow-wrap:break-word;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#content{width:100%;max-width:680px;flex:1;min-height:0;margin:auto;padding:24px 24px;font-family:var(--ff);font-size:var(--fs);line-height:var(--lh);overflow:hidden;overscroll-behavior:contain;touch-action:pan-y;overflow-wrap:break-word;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #content p{margin:0 0 .72em;text-indent:1.35em}
-#content h1,#content h2,#content h3,#content h4,#content h5,#content h6{break-inside:avoid;text-indent:0}
-#content figure{break-inside:avoid}
+#content h1,#content h2,#content h3,#content h4,#content h5,#content h6{ text-indent:0}
 #info{white-space:pre-line}#hint{position:fixed;bottom:70px;left:16px;right:16px;margin:auto;max-width:420px;text-align:center;background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:12px;z-index:6;pointer-events:none}
 #content img{max-width:100%;height:auto}#content a{color:var(--acc)}
 .w{cursor:pointer;border-radius:3px}.w.on{background:var(--hi)}
 .sheet{position:fixed;left:0;right:0;bottom:0;margin:auto;max-width:680px;max-height:75vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -6px 30px #0004;padding:16px 18px calc(18px + env(safe-area-inset-bottom));z-index:5}
+#word.sheet{left:16px;right:auto;bottom:auto;width:calc(100vw - 32px);max-width:340px;max-height:38vh;margin:0;padding:9px 12px;border-radius:16px;background:rgba(248,247,243,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 32px #0004;z-index:8}
+body[data-t=dark] #word.sheet{background:rgba(48,48,51,.82);border-color:#ffffff30}
+#word .row{gap:6px;margin:4px 0}
+#word #src{font-size:25px}
+#word #say,#word #save{min-width:34px;height:34px;padding:0;border-color:transparent;background:transparent;font-size:21px}
+#word [data-close]{width:28px;height:28px;padding:0;background:transparent}
+#word #sentOut{margin:4px 0;padding:5px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--mut);font:italic 14px/1.3 var(--ff);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+#word #sentOut:empty{display:none}
+#word #tr{font-size:21px;margin:3px 0}
+#word #info{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#word .row:last-child{gap:4px;margin-top:5px}
+#word .row:last-child button{padding:3px 6px;font-size:11px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.row .g{flex:1}
 #tr{font-size:26px;font-weight:700;color:var(--acc);margin:6px 0}
 input{font:inherit;min-width:0;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
@@ -60,11 +71,9 @@ input{font:inherit;min-width:0;padding:8px;border:1px solid var(--line);border-r
 
 <div id="hint" role="status" hidden></div>
 <div class="sheet" id="word" hidden>
-  <div class="row"><strong class="g" id="src"></strong><button id="say" aria-label="Écouter">🔊</button><button data-close aria-label="Fermer">✕</button></div>
-  <div class="row"><button id="before">+ mot avant</button><button id="after">+ mot après</button></div>
-  <div id="tr" role="status"></div><div id="info" class="mut"></div>
-  <div class="row"><button id="save">⭐ Garder ce mot</button><button id="sent">Traduire la phrase</button></div>
-  <div id="sentOut"></div>
+  <div class="row"><strong class="g" id="src"></strong><button id="say" aria-label="Écouter">🔊</button><button id="save" aria-label="Garder ce mot">＋</button><button data-close aria-label="Fermer">×</button></div>
+  <div id="sentOut"></div><div id="tr" role="status"></div><div id="info" class="mut"></div>
+  <div class="row"><button id="before" aria-label="Inclure le mot précédent">‹ mot</button><button id="after" aria-label="Inclure le mot suivant">mot ›</button><button id="sent">Traduire la phrase</button></div>
 </div>
 <div class="sheet" id="panel" hidden><div class="row"><strong class="g" id="ptitle"></strong><button data-close aria-label="Fermer">✕</button></div><div id="pbody"></div></div>
 
@@ -143,7 +152,14 @@ async function build(node,parent,path){
     await build(c,target,path);
   }
 }
-let renderSeq=0;
+let renderSeq=0,pageTurning=false;
+const pageStep=()=>Math.max(1,$('content').clientHeight);
+function fitPageEnd(box){
+  if(!box)return;
+  const content=$('content'),step=pageStep();box.style.paddingBottom='0px';
+  const remainder=content.scrollHeight%step;
+  if(remainder>0)box.style.paddingBottom=(step-remainder)+'px';
+}
 async function show(i,{anchor,y=0}={}){
   const seq=++renderSeq,path=book.spine[i],box=el('div');
   try{const raw=await book.zip.file(path).async('string');
@@ -151,24 +167,48 @@ async function show(i,{anchor,y=0}={}){
     await build(d.getElementsByTagName('body')[0]||d.documentElement,box,path);
   }catch(e){box.textContent='Impossible d’afficher cette section.'}
   if(seq!==renderSeq)return;
-  ch=i;closeSheets();const content=$('content');content.replaceChildren(box);content.scrollLeft=0;
+  ch=i;closeSheets();const content=$('content');content.replaceChildren(box);content.scrollTop=0;fitPageEnd(box);
   const a=anchor&&box.querySelector(`[data-id="${CSS.escape(anchor)}"]`);
-  const style=getComputedStyle(content),step=Math.max(1,content.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)),max=Math.max(0,content.scrollWidth-content.clientWidth);
-  if(a){a.scrollIntoView({block:'start',inline:'start'});content.scrollLeft=Math.min(max,Math.round(content.scrollLeft/step)*step)}
-  else content.scrollLeft=Math.min(max,Math.round(y*max/step)*step);
+  const step=pageStep(),max=Math.max(0,content.scrollHeight-content.clientHeight);
+  box.querySelectorAll('img').forEach(img=>{if(!img.complete)img.addEventListener('load',()=>reflowPages(box),{once:true})});
+  if(a){a.scrollIntoView({block:'start'});content.scrollTop=Math.min(max,Math.floor(content.scrollTop/step)*step)}
+  else content.scrollTop=Math.min(max,Math.round(y*max/step)*step);
   progress();
 }
-const ratio=()=>Math.min(1,Math.max(0,$('content').scrollLeft/Math.max(1,$('content').scrollWidth-$('content').clientWidth)));
-function progress(){if(!book)return;const r=ratio(),content=$('content'),atStart=content.scrollLeft<=1,atEnd=content.scrollWidth-content.clientWidth<=1||r>=1;$('pos').textContent=`${ch+1}/${book.spine.length} · ${Math.round((ch+r)/book.spine.length*100)} %`;store('pos:'+book.id,{ch,y:r});$('prev').disabled=ch===0&&atStart;$('next').disabled=ch===book.spine.length-1&&atEnd}
+const ratio=()=>Math.min(1,Math.max(0,$('content').scrollTop/Math.max(1,$('content').scrollHeight-$('content').clientHeight)));
+function reflowPages(box){
+  if(!box?.isConnected)return;
+  const content=$('content'),y=ratio();fitPageEnd(box);
+  const step=pageStep(),max=Math.max(0,content.scrollHeight-content.clientHeight);
+  content.scrollTop=Math.min(max,Math.round(y*max/step)*step);progress();
+}
+function progress(){if(!book)return;const r=ratio(),content=$('content'),atStart=content.scrollTop<=1,atEnd=content.scrollHeight-content.clientHeight<=1||r>=1;$('pos').textContent=`${ch+1}/${book.spine.length} · ${Math.round((ch+r)/book.spine.length*100)} %`;store('pos:'+book.id,{ch,y:r});$('prev').disabled=ch===0&&atStart;$('next').disabled=ch===book.spine.length-1&&atEnd}
+function slideToPage(direction,top){
+  const content=$('content');pageTurning=true;closeSheets();
+  const outgoing=direction>0?-100:100,incoming=-outgoing;
+  content.style.transition='transform 150ms ease-in';content.style.transform=`translateX(${outgoing}%)`;
+  setTimeout(()=>{
+    content.style.transition='none';content.scrollTop=top;content.style.transform=`translateX(${incoming}%)`;content.offsetWidth;
+    content.style.transition='transform 180ms ease-out';content.style.transform='translateX(0)';
+    setTimeout(()=>{content.style.transition='';content.style.transform='';pageTurning=false;progress()},190);
+  },150);
+}
 function turnPage(direction){
-  const content=$('content'),max=Math.max(0,content.scrollWidth-content.clientWidth),style=getComputedStyle(content),step=Math.max(1,content.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));
-  const pages=Math.max(1,Math.round(max/step)+1),page=Math.min(pages-1,Math.max(0,Math.round(content.scrollLeft/step)));
-  if(direction<0&&page>0)content.scrollTo({left:(page-1)*step,behavior:'smooth'});
-  else if(direction>0&&page<pages-1)content.scrollTo({left:(page+1)*step,behavior:'smooth'});
+  if(!book||pageTurning)return;
+  const content=$('content'),step=pageStep(),max=Math.max(0,content.scrollHeight-content.clientHeight);
+  const pages=Math.max(1,Math.round(max/step)+1),page=Math.min(pages-1,Math.max(0,Math.round(content.scrollTop/step)));
+  if(direction<0&&page>0)slideToPage(-1,(page-1)*step);
+  else if(direction>0&&page<pages-1)slideToPage(1,(page+1)*step);
   else if(direction<0&&ch>0)show(ch-1,{y:1});
   else if(direction>0&&ch<book.spine.length-1)show(ch+1);
 }
 $('content').addEventListener('scroll',()=>{if(!$('reader').hidden)progress()},{passive:true});
+addEventListener('resize',()=>{
+  if(!book||$('reader').hidden)return;
+  const content=$('content'),box=content.firstElementChild;
+  content.style.transition='';content.style.transform='';pageTurning=false;reflowPages(box);
+  if(current&&range_)positionWordSheet(range_.first);
+});
 
 async function openBook(id,parsed){
   book={...parsed,id};$('lib').hidden=true;$('reader').hidden=false;$('title').textContent=book.title;
@@ -283,6 +323,13 @@ let anchor=null;
 function hint(t){$('hint').textContent=t;$('hint').hidden=!t}
 function startSelection(w){closeSheets();anchor=w;w.classList.add('on');hint('Touche maintenant le dernier mot de l’expression.')}
 function neighbour(w,step){const all=[...blockOf(w).querySelectorAll('.w')],n=all[all.indexOf(w)+step];return n&&sameSentence(w,n)?n:null}
+function positionWordSheet(span){
+  const sheet=$('word'),rect=span.getBoundingClientRect(),margin=16,width=Math.min(340,innerWidth-margin*2);
+  sheet.style.width=width+'px';sheet.style.left=Math.max(margin,Math.min(rect.left+rect.width/2-width/2,innerWidth-width-margin))+'px';sheet.style.right='auto';sheet.style.margin='0';
+  const safeTop=Math.max(72,(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top'))||0)+72),maxTop=innerHeight-sheet.offsetHeight-margin;
+  let top=rect.top-sheet.offsetHeight-12;if(top<safeTop)top=rect.bottom+12;
+  sheet.style.top=Math.max(Math.min(safeTop,maxTop),Math.min(maxTop,top))+'px';
+}
 async function tapWord(span,end=span){
   if(span!==end&&span.compareDocumentPosition(end)&Node.DOCUMENT_POSITION_PRECEDING)[span,end]=[end,span];
   closeSheets();
@@ -298,23 +345,21 @@ async function tapWord(span,end=span){
   const mine=current={word,sentence,fr:null};
   ctrl=new AbortController();
   $('src').textContent=word;$('tr').textContent='…';$('info').textContent='';$('sentOut').textContent='';
-  $('save').disabled=true;$('save').textContent='⭐ Garder ce mot';$('sent').disabled=false;$('word').hidden=false;
-  const bottom=span.getBoundingClientRect().bottom,limit=innerHeight-$('word').offsetHeight-30;if(bottom>limit)scrollBy(0,bottom-limit);
+  $('save').disabled=true;$('save').textContent='＋';$('save').setAttribute('aria-label','Garder ce mot');$('sent').disabled=false;$('sent').hidden=false;$('word').hidden=false;positionWordSheet(span);
   try{
     const r=cache[key]||await translate(word,sentence,false,ctrl.signal);
-    if(current!==mine)return;if(!r.temp)cache[key]=r;const keys=Object.keys(cache);if(keys.length>500)delete cache[keys[0]];store('cache2',cache);
+    if(current!==mine)return;if(!r.temp)cache[key]=r;const keys=Object.keys(cache);if(keys.length>500)delete cache[keys[0]];store('cache3',cache);
     if(current!==mine)return;mine.fr=r.fr;$('tr').textContent=r.fr;$('info').textContent=r.info;$('save').disabled=false;
-    if(r.engine)$('info').textContent+='\n— '+r.engine;
-    if(r.sentence){$('sentOut').textContent=r.sentence;$('sent').disabled=true}
+    if(r.sentence){$('sentOut').textContent=r.sentence;$('sent').disabled=true;$('sent').hidden=true;positionWordSheet(span)}
     else if(!await sampler&&current===mine)$('sent').click();
-  }catch(e){if(current===mine)$('tr').textContent=errText(e)}
+  }catch(e){if(current===mine){$('tr').textContent=errText(e);positionWordSheet(span)}}
 }
 $('sent').onclick=async()=>{const mine=current;$('sent').disabled=true;$('sentOut').textContent='…';
-  try{const r=await translate(mine.word,mine.sentence,true,ctrl.signal);if(current===mine)$('sentOut').textContent=r.fr}
-  catch(e){if(current===mine){$('sentOut').textContent=errText(e);$('sent').disabled=false}}};
+  try{const r=await translate(mine.word,mine.sentence,true,ctrl.signal);if(current===mine){$('sentOut').textContent=r.fr;$('sent').hidden=true;positionWordSheet(range_.first)}}
+  catch(e){if(current===mine){$('sentOut').textContent=errText(e);$('sent').disabled=false;positionWordSheet(range_.first)}}};
 function speak(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;speechSynthesis.speak(u)}
 $('say').onclick=()=>speak(current.word);
-$('save').onclick=()=>{const v=load('voc',[]).filter(x=>x.word.toLowerCase()!==current.word.toLowerCase());v.unshift({word:current.word,fr:current.fr,sentence:current.sentence});store('voc',v);$('save').textContent='✓ Enregistré'};
+$('save').onclick=()=>{const v=load('voc',[]).filter(x=>x.word.toLowerCase()!==current.word.toLowerCase());v.unshift({word:current.word,fr:current.fr,sentence:current.sentence});store('voc',v);$('save').textContent='✓';$('save').setAttribute('aria-label','Enregistré')};
 
 $('content').onclick=e=>{
   if(suppressClick){e.preventDefault();return}
