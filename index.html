@@ -156,8 +156,6 @@ function fitPageEnd(box){
   const content=$('content'),contentRect=content.getBoundingClientRect();
   box.style.paddingBottom='0px';
   const style=getComputedStyle(content),topPad=parseFloat(style.paddingTop)||0,bottomPad=parseFloat(style.paddingBottom)||0;
-  const fontSize=parseFloat(style.fontSize)||19;
-  const lineHeight=parseFloat(style.lineHeight)||fontSize*1.65;
   const rects=[];
   const walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);
   while(walker.nextNode()){
@@ -174,16 +172,24 @@ function fitPageEnd(box){
   }
   pageLines=lines;
   pageOffsets=[0];
-  let start=0;
-  while(lines.length){
-    const pageTop=start+topPad;
-    const pageBottom=start+content.clientHeight-bottomPad-Math.min(lineHeight*.5,18);
-    const next=lines.findIndex(item=>item.top>=pageTop-1&&item.bottom>pageBottom+.5);
-    if(next<0)break;
-    const offset=Math.max(start+1,lines[next].top-topPad);
-    if(offset<=start+1)break;
-    pageOffsets.push(offset);
-    start=offset;
+  let startIndex=0;
+  while(startIndex<lines.length){
+    const startOffset=pageOffsets.at(-1);
+    const visibleTop=startOffset+topPad;
+    const visibleBottom=startOffset+content.clientHeight-bottomPad;
+    let lastIndex=-1;
+    for(let i=startIndex;i<lines.length;i++){
+      const line=lines[i];
+      if(line.top>=visibleTop-1&&line.bottom<=visibleBottom+.5)lastIndex=i;
+      if(line.top>visibleBottom+.5)break;
+    }
+    if(lastIndex<startIndex)break;
+    if(lastIndex>=lines.length-1)break;
+    const nextIndex=lastIndex+1;
+    const nextOffset=lines[nextIndex].top-topPad;
+    if(nextOffset<=startOffset+1)break;
+    pageOffsets.push(nextOffset);
+    startIndex=nextIndex;
   }
   const maxBefore=content.scrollHeight-content.clientHeight,last=pageOffsets.at(-1);
   if(last>maxBefore)box.style.paddingBottom=Math.ceil(last-maxBefore)+'px';
