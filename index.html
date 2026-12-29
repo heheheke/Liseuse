@@ -4,9 +4,9 @@
 <title>Liseuse anglais-français</title>
 <meta name="claude:search" content="Liseuse d’ebooks EPUB pour apprendre l’anglais. On ouvre un livre, on touche un mot pour voir sa traduction en français, et on garde du vocabulaire. Lecteur avec sommaire, marque-pages et thèmes.">
 <style>
-:root{--bg:#fbfaf7;--fg:#1d1c1a;--mut:#77736b;--card:#fff;--line:#e4e0d8;--acc:#2f5fd0;--hi:#ffe48a;--fs:19px;--ff:Georgia,serif;--lh:1.65;--safe-top:env(safe-area-inset-top,0px)}
-body[data-t=sepia]{--bg:#f3e9d2;--fg:#43361f;--mut:#80704f;--card:#f9f1de;--line:#ddcfae;--hi:#f5d26b}
-body[data-t=dark]{--bg:#1c1c1e;--fg:#f0efed;--mut:#9b9ba1;--card:#252528;--line:#39393d;--acc:#a9baff;--hi:#6b5518}
+:root{--bg:#fbfaf7;--fg:#1d1c1a;--mut:#77736b;--card:#fff;--line:#e4e0d8;--surface:#e9e8e6;--paper:#f6f5f3;--acc:#2f5fd0;--hi:#ffe48a;--fs:20px;--ff:Georgia,serif;--lh:1.55;--safe-top:env(safe-area-inset-top,0px)}
+body[data-t=sepia]{--bg:#f3e9d2;--fg:#43361f;--mut:#80704f;--card:#f9f1de;--line:#ddcfae;--surface:#e5d9bd;--paper:#f7efdc;--hi:#f5d26b}
+body[data-t=dark]{--bg:#1c1c1e;--fg:#f0efed;--mut:#9b9ba1;--card:#252528;--line:#39393d;--surface:#121214;--paper:#1c1c1e;--acc:#a9baff;--hi:#6b5518}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
@@ -14,21 +14,23 @@ button.p{background:var(--acc);color:#fff;border-color:var(--acc)}button:disable
 header,footer{position:sticky;background:var(--bg);display:flex;gap:6px;align-items:center;padding:8px 10px;z-index:2}
 header{top:0;border-bottom:1px solid var(--line)}footer{bottom:0;border-top:1px solid var(--line);justify-content:space-between}
 header .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-#reader{position:fixed;inset:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-#reader header,#reader footer{position:relative;flex:none;background:var(--bg);border:0}
+#reader{position:fixed;inset:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--surface)}
+#reader header,#reader footer{position:relative;flex:none;background:transparent;border:0}
 #reader header{height:calc(72px + env(safe-area-inset-top));justify-content:center;align-items:center;padding:env(safe-area-inset-top) 24px 0}
-#reader footer{height:calc(84px + env(safe-area-inset-bottom));justify-content:flex-end;align-items:flex-end;padding:0 24px calc(20px + env(safe-area-inset-bottom))}
+#reader footer{height:calc(84px + env(safe-area-inset-bottom));justify-content:center;align-items:flex-end;padding:0 24px calc(20px + env(safe-area-inset-bottom))}
 #reader header button,#reader footer button{background:transparent}
 #reader header .t{position:absolute;left:50%;transform:translateX(-50%);max-width:60%;text-align:center;color:var(--mut);font-size:18px;font-weight:600}
 #back,#toolsBtn{width:48px;height:48px;padding:0;border-radius:50%;border-color:var(--line);color:var(--mut);font-size:28px}
 #back{position:absolute;right:20px;top:calc(env(safe-area-inset-top) + 10px)}
 #toolsBtn{font-size:22px}
-#prev,#next,#pos{display:none}
+#prev,#next{display:none}
 #lib{max-width:640px;margin:auto;padding:24px 16px}
 .book{display:flex;gap:8px;margin:8px 0}.book button:first-child{flex:1;text-align:left}
 .mut{color:var(--mut);font-size:14px}
-#content{position:relative;width:100%;max-width:680px;flex:1;min-height:0;margin:auto;padding:24px 24px;font-family:var(--ff);font-size:var(--fs);line-height:var(--lh);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;overflow-wrap:break-word;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#content p{margin:0 0 .72em;text-indent:1.35em}
+#pos{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));font-size:15px}
+#toolsBtn{position:absolute;right:20px;bottom:calc(12px + env(safe-area-inset-bottom))}
+#content{position:relative;width:calc(100% - 8px);max-width:680px;flex:1;min-height:0;margin:0 auto;padding:24px 24px;border:1px solid var(--line);border-radius:34px;background:var(--paper);font-family:var(--ff);font-size:var(--fs);line-height:var(--lh);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;overflow-wrap:break-word;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#content p{margin:0 0 .58em;text-indent:1.35em}
 #content h1,#content h2,#content h3,#content h4,#content h5,#content h6{ text-indent:0}
 #info{white-space:pre-line}#hint{position:fixed;bottom:70px;left:16px;right:16px;margin:auto;max-width:420px;text-align:center;background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:12px;z-index:6;pointer-events:none}
 #content img{max-width:100%;height:auto}#content a{color:var(--acc)}
@@ -93,8 +95,8 @@ const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let settings=load('set',{t:'dark',fs:19,ff:'Georgia,serif',lh:1.65}), book=null, ch=0, current=null;
-if(!load('readerStyleV1',false)){settings.t='dark';store('readerStyleV1',true)}
+let settings=load('set',{t:'light',fs:20,ff:'Georgia,serif',lh:1.55}), book=null, ch=0, current=null;
+if(!load('readerStyleV2',false)){settings={...settings,t:'light',fs:20,lh:1.55};store('set',settings);store('readerStyleV2',true)}
 
 /* ---------- stockage des livres ---------- */
 function idb(mode,fn){return new Promise((ok,ko)=>{try{
@@ -166,7 +168,7 @@ async function show(i,{anchor,y=0}={}){
   progress();
 }
 const ratio=()=>Math.min(1,Math.max(0,$('content').scrollTop/Math.max(1,$('content').scrollHeight-$('content').clientHeight)));
-function progress(){if(!book)return;const r=ratio(),content=$('content'),atStart=content.scrollTop<=1,atEnd=content.scrollHeight-content.clientHeight<=1||r>=1;$('pos').textContent=`${ch+1}/${book.spine.length} · ${Math.round((ch+r)/book.spine.length*100)} %`;store('pos:'+book.id,{ch,y:r});$('prev').disabled=ch===0&&atStart;$('next').disabled=ch===book.spine.length-1&&atEnd}
+function progress(){if(!book)return;const r=ratio(),content=$('content'),atStart=content.scrollTop<=1,atEnd=content.scrollHeight-content.clientHeight<=1||r>=1;$('pos').textContent=Math.floor(content.scrollTop/Math.max(1,content.clientHeight))+1;store('pos:'+book.id,{ch,y:r});$('prev').disabled=ch===0&&atStart;$('next').disabled=ch===book.spine.length-1&&atEnd}
 function slideToPage(direction,top){
   const content=$('content');pageTurning=true;closeSheets();
   const outgoing=direction>0?-100:100,incoming=-outgoing;
