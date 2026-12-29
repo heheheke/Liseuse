@@ -27,7 +27,7 @@ header .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:el
 #lib{max-width:640px;margin:auto;padding:24px 16px}
 .book{display:flex;gap:8px;margin:8px 0}.book button:first-child{flex:1;text-align:left}
 .mut{color:var(--mut);font-size:14px}
-#content{position:relative;width:100%;max-width:680px;flex:1;min-height:0;margin:auto;padding:24px 24px;font-family:var(--ff);font-size:var(--fs);line-height:var(--lh);overflow:hidden;overscroll-behavior:contain;touch-action:pan-y;overflow-wrap:break-word;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#content{position:relative;width:100%;max-width:680px;flex:1;min-height:0;margin:auto;padding:24px 24px;font-family:var(--ff);font-size:var(--fs);line-height:var(--lh);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;overflow-wrap:break-word;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #content p{margin:0 0 .72em;text-indent:1.35em}
 #content h1,#content h2,#content h3,#content h4,#content h5,#content h6{ text-indent:0}
 #info{white-space:pre-line}#hint{position:fixed;bottom:70px;left:16px;right:16px;margin:auto;max-width:420px;text-align:center;background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:12px;z-index:6;pointer-events:none}
@@ -150,53 +150,7 @@ async function build(node,parent,path){
     await build(c,target,path);
   }
 }
-let renderSeq=0,pageTurning=false,pageOffsets=[0],pageLines=[];
-function fitPageEnd(box){
-  if(!box)return;
-  const content=$('content'),contentRect=content.getBoundingClientRect();
-  box.style.paddingBottom='0px';
-  const style=getComputedStyle(content),topPad=parseFloat(style.paddingTop)||0,bottomPad=parseFloat(style.paddingBottom)||0;
-  const rects=[];
-  const walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);
-  while(walker.nextNode()){
-    const node=walker.currentNode;if(!node.nodeValue.trim())continue;
-    const range=document.createRange();range.selectNodeContents(node);
-    for(const rect of range.getClientRects())if(rect.height>0){const top=rect.top-contentRect.top+content.scrollTop;rects.push({top,bottom:top+rect.height})}
-  }
-  rects.sort((a,b)=>a.top-b.top);
-  const lines=[];
-  for(const rect of rects){
-    const last=lines.at(-1);
-    if(!last||rect.top-last.top>1)lines.push({...rect});
-    else last.bottom=Math.max(last.bottom,rect.bottom);
-  }
-  pageLines=lines;
-  pageOffsets=[0];
-  let startIndex=0;
-  while(startIndex<lines.length){
-    const startOffset=pageOffsets.at(-1);
-    const visibleTop=startOffset+topPad;
-    const visibleBottom=startOffset+content.clientHeight-bottomPad;
-    let lastIndex=-1;
-    for(let i=startIndex;i<lines.length;i++){
-      const line=lines[i];
-      if(line.top>=visibleTop-1&&line.bottom<=visibleBottom+.5)lastIndex=i;
-      if(line.top>visibleBottom+.5)break;
-    }
-    if(lastIndex<startIndex)break;
-    if(lastIndex>=lines.length-1)break;
-    const nextIndex=lastIndex+1;
-    const nextOffset=lines[nextIndex].top-topPad;
-    if(nextOffset<=startOffset+1)break;
-    pageOffsets.push(nextOffset);
-    startIndex=nextIndex;
-  }
-  const maxBefore=content.scrollHeight-content.clientHeight,last=pageOffsets.at(-1);
-  if(last>maxBefore)box.style.paddingBottom=Math.ceil(last-maxBefore)+'px';
-}
-function snapPage(top){
-  return pageOffsets.reduce((best,offset)=>Math.abs(offset-top)<Math.abs(best-top)?offset:best,pageOffsets[0]);
-}
+let renderSeq=0,pageTurning=false;
 async function show(i,{anchor,y=0}={}){
   const seq=++renderSeq,path=book.spine[i],box=el('div');
   try{const raw=await book.zip.file(path).async('string');
@@ -204,21 +158,14 @@ async function show(i,{anchor,y=0}={}){
     await build(d.getElementsByTagName('body')[0]||d.documentElement,box,path);
   }catch(e){box.textContent='Impossible d’afficher cette section.'}
   if(seq!==renderSeq)return;
-  ch=i;closeSheets();const content=$('content');content.replaceChildren(box);content.scrollTop=0;fitPageEnd(box);
+  ch=i;closeSheets();const content=$('content');content.replaceChildren(box);content.scrollTop=0;
   const a=anchor&&box.querySelector(`[data-id="${CSS.escape(anchor)}"]`);
   const max=Math.max(0,content.scrollHeight-content.clientHeight);
-  box.querySelectorAll('img').forEach(img=>{if(!img.complete)img.addEventListener('load',()=>reflowPages(box),{once:true})});
-  if(a){a.scrollIntoView({block:'start'});content.scrollTop=Math.min(max,snapPage(content.scrollTop))}
-  else content.scrollTop=Math.min(max,snapPage(y*max));
+  if(a){a.scrollIntoView({block:'start'});content.scrollTop=Math.min(max,content.scrollTop)}
+  else content.scrollTop=Math.min(max,y*max);
   progress();
 }
 const ratio=()=>Math.min(1,Math.max(0,$('content').scrollTop/Math.max(1,$('content').scrollHeight-$('content').clientHeight)));
-function reflowPages(box){
-  if(!box?.isConnected)return;
-  const content=$('content'),y=ratio();fitPageEnd(box);
-  const max=Math.max(0,content.scrollHeight-content.clientHeight);
-  content.scrollTop=Math.min(max,snapPage(y*max));progress();
-}
 function progress(){if(!book)return;const r=ratio(),content=$('content'),atStart=content.scrollTop<=1,atEnd=content.scrollHeight-content.clientHeight<=1||r>=1;$('pos').textContent=`${ch+1}/${book.spine.length} · ${Math.round((ch+r)/book.spine.length*100)} %`;store('pos:'+book.id,{ch,y:r});$('prev').disabled=ch===0&&atStart;$('next').disabled=ch===book.spine.length-1&&atEnd}
 function slideToPage(direction,top){
   const content=$('content');pageTurning=true;closeSheets();
@@ -232,17 +179,17 @@ function slideToPage(direction,top){
 }
 function turnPage(direction){
   if(!book||pageTurning)return;
-  const content=$('content'),page=pageOffsets.reduce((best,offset,i)=>Math.abs(offset-content.scrollTop)<Math.abs(pageOffsets[best]-content.scrollTop)?i:best,0);
-  if(direction<0&&page>0)slideToPage(-1,pageOffsets[page-1]);
-  else if(direction>0&&page<pageOffsets.length-1)slideToPage(1,pageOffsets[page+1]);
-  else if(direction<0&&ch>0)show(ch-1,{y:1});
-  else if(direction>0&&ch<book.spine.length-1)show(ch+1);
+  const content=$('content'),max=Math.max(0,content.scrollHeight-content.clientHeight);
+  const atStart=content.scrollTop<=1,atEnd=content.scrollTop>=max-1;
+  if(direction<0&&atStart&&ch>0)show(ch-1,{y:1});
+  else if(direction>0&&atEnd&&ch<book.spine.length-1)show(ch+1);
+  else slideToPage(direction,Math.max(0,Math.min(max,content.scrollTop+direction*content.clientHeight*.85)));
 }
 $('content').addEventListener('scroll',()=>{if(!$('reader').hidden)progress()},{passive:true});
 addEventListener('resize',()=>{
   if(!book||$('reader').hidden)return;
-  const content=$('content'),box=content.firstElementChild;
-  content.style.transition='';content.style.transform='';pageTurning=false;reflowPages(box);
+  const content=$('content');
+  content.style.transition='';content.style.transform='';pageTurning=false;progress();
   if(current&&range_)positionWordSheet(range_.first);
 });
 
